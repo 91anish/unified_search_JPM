@@ -13,6 +13,7 @@ export default function ResultCard() {
           sources: ["confluence", "engineers-channel"],
           sourceDomain: "confluence",
         }}
+        onChatClick={(url) => console.log("Chat with doc:", url)}
       />
     </div>
   );

@@ -7,6 +7,7 @@ import { ResultCard, SearchResult } from "@/components/ResultCard";
 import { EmptyState } from "@/components/EmptyState";
 import { Recommendations } from "@/components/Recommendations";
 import { ChatDialog } from "@/components/ChatDialog";
+import { SourceTabs } from "@/components/SourceTabs";
 import { Button } from "@/components/ui/button";
 
 // Mock data - todo: remove mock functionality
@@ -68,6 +69,7 @@ export default function Home() {
   const [results, setResults] = useState<SearchResult[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
+  const [chatInitialLink, setChatInitialLink] = useState<string | undefined>();
 
   useEffect(() => {
     if (!userSetMode && query.trim()) {
@@ -110,6 +112,11 @@ export default function Home() {
       setResults(filtered);
       setIsLoading(false);
     }, 500);
+  };
+
+  const handleChatWithDoc = (url: string) => {
+    setChatInitialLink(url);
+    setChatOpen(true);
   };
 
   const typeOptions = [
@@ -156,7 +163,10 @@ export default function Home() {
             <ModeSelector mode={mode} onChange={handleModeChange} />
             <Button
               variant="outline"
-              onClick={() => setChatOpen(true)}
+              onClick={() => {
+                setChatInitialLink(undefined);
+                setChatOpen(true);
+              }}
               data-testid="button-open-chat"
             >
               <svg className="mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -187,15 +197,6 @@ export default function Home() {
                 onChange={setContentType}
               />
               <FilterGroup
-                title="Source"
-                options={sourceOptions.map(opt => ({
-                  ...opt,
-                  disabled: opt.count === 0 && opt.value !== "all"
-                }))}
-                value={source}
-                onChange={setSource}
-              />
-              <FilterGroup
                 title="Date Range"
                 options={dateRangeOptions.map(opt => ({
                   ...opt,
@@ -206,7 +207,13 @@ export default function Home() {
               />
             </aside>
 
-            <section>
+            <section className="space-y-6">
+              <SourceTabs
+                sources={sourceOptions}
+                activeSource={source}
+                onSourceChange={setSource}
+              />
+
               {isLoading ? (
                 <div className="flex items-center justify-center py-12" aria-live="polite">
                   <p className="text-sm text-muted-foreground">Loading results...</p>
@@ -214,7 +221,11 @@ export default function Home() {
               ) : results.length > 0 ? (
                 <div className="space-y-4">
                   {results.map((result) => (
-                    <ResultCard key={result.id} result={result} />
+                    <ResultCard
+                      key={result.id}
+                      result={result}
+                      onChatClick={handleChatWithDoc}
+                    />
                   ))}
                 </div>
               ) : (
@@ -228,7 +239,11 @@ export default function Home() {
         )}
       </main>
 
-      <ChatDialog open={chatOpen} onOpenChange={setChatOpen} />
+      <ChatDialog
+        open={chatOpen}
+        onOpenChange={setChatOpen}
+        initialLink={chatInitialLink}
+      />
     </div>
   );
 }

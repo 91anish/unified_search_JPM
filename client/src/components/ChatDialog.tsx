@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "./ui/button";
 import {
   Dialog,
@@ -15,13 +15,20 @@ interface Message {
 interface ChatDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  initialLink?: string;
 }
 
-export function ChatDialog({ open, onOpenChange }: ChatDialogProps) {
+export function ChatDialog({ open, onOpenChange, initialLink }: ChatDialogProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [link, setLink] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    if (initialLink) {
+      setLink(initialLink);
+    }
+  }, [initialLink]);
 
   const handleSend = async () => {
     if (!input.trim()) return;
@@ -34,7 +41,7 @@ export function ChatDialog({ open, onOpenChange }: ChatDialogProps) {
     setTimeout(() => {
       const assistantMessage: Message = {
         role: "assistant",
-        content: "This is a demo response. In production, this would connect to your AI service.",
+        content: `This is a demo response${link ? ` scoped to ${link}` : ''}. In production, this would connect to your AI service with RAG capabilities.`,
       };
       setMessages((prev) => [...prev, assistantMessage]);
       setIsLoading(false);
