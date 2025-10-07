@@ -1,0 +1,107 @@
+// Implementation Guide
+
+Architecture Summary:
+- Next.js App Router with client/server components.
+- UI Structure:
+  - Header: Insights | Configuration | Documentation (active)
+  - Main grid (md): [Aside Filters | Results]
+  - Recommendations: visible when query is empty.
+  - Chat-with-doc: modal or page section (no dock required).
+
+Key Components:
+- components/search/search-bar.tsx
+  - Props: onSubmit(query: string).
+  - No extra cmd-k button (removed); uses inline SVG for search icon.
+- components/search/search-experience.tsx
+  - Owns query, mode, facets (type, source, dateRange).
+  - Renders:
+    - Recommendations when !query.trim().
+    - Grid with:
+      - Aside: Filters (single-select groups).
+      - Section: Results (tabs can be hidden if Type is elsewhere).
+  - Mode labels: “Keyword” (maps to lexical), “Semantic”, “Hybrid”.
+  - Autos:
+    - If wordCount(query) > 2 → default mode=Semantic (unless user manually set).
+    - If wordCount(query) ≤ 2 → default mode=Keyword (unless user manually set).
+  - Layout Behavior:
+    - Filters are visible even on empty results.
+    - No chat dock aside; chat can be a modal from within results or a fixed section on separate page.
+
+- components/search/filters.tsx
+  - Content Type (single-select): all|docs|code|tickets|user-profile|project
+  - Source (single-select): all|engineers-channel|confluence|stackoverflow|similar-resolved-tickets|ai-summary
+  - Date range (single-select): all|24h|7d|30d|90d|1y (column layout)
+  - Predictive counts per option; options with 0 are disabled.
+  - Emits onChange with { type, source, dateRange }.
+  - Narrow Content Type container width for compact UI.
+
+- components/search/results.tsx
+  - Displays:
+    - Title (clickable) and URL below the title.
+    - Snippet.
+    - Badges for [Type] and [Source] (remove score badge).
+  - Empty state:
+    - Bordered message: “0 results — adjust filters to broaden your search.”
+    - Layout consistency: does not remove filters or reflow grid.
+  - Optional: hideTabs prop to avoid duplicate tabs when Type filter is elsewhere.
+
+- components/recommendations.tsx
+  - Props: suggestions?: string[]; onPick(v: string).
+  - Shows curated examples (toggle more/less) and recent localStorage queries.
+  - Emits onPick to set the query and run a search.
+
+API Contracts (mock-ready):
+- GET /api/search?query=…&mode=lexical|semantic|hybrid&type=…&source=…&dateRange=…
+  - Response:
+    {
+      items: Array<{
+        id: string
+        title: string
+        url: string
+        snippet: string
+        type: 'docs'|'code'|'tickets'|'user-profile'|'project'
+        sources: string[] // e.g., ['confluence','engineers-channel']
+        sourceDomain?: 'engineers-channel'|'confluence'|'stackoverflow'|'similar-resolved-tickets'|'ai-summary'
+      }>,
+      countsByType: Record<Type, number>,
+      countsBySource: Record<Source, number>
+    }
+  - AND logic: filters are combined across groups.
+  - Deduplicate items by canonical id; show “Also in …” if sources.length > 1.
+
+- POST /api/chat
+  - Body: { messages: Array<{ role: 'user'|'assistant', content: string }>, link?: string }
+  - Returns: { message: { role: 'assistant', content: string }, sources?: Array<{ title: string, url: string }> }
+  - Client: fetch-based (no @ai-sdk/react), optional streaming later.
+
+Behavioral Rules:
+- Autos:
+  - Default mode: if queryWords > 2 → semantic; else → keyword.
+  - Type heuristics (optional):
+    - If query starts with digit, is a single token, and includes ≥4 consecutive digits → default type='project'.
+    - If query starts with an alphabet and first token contains ≥5 consecutive digits → default type='user-profile'.
+    - Else leave type as chosen; default to 'docs' only for examples/suggestions.
+  - User override always wins; persist user-chosen mode/type within the session.
+
+Accessibility:
+- All radio/segmented controls expose role="radiogroup" and role="radio".
+- Focus-visible states on interactive elements.
+- aria-live polite on loading states.
+
+Design Tokens and Transitions:
+- Colors: 3–5 total mapped via CSS variables; avoid direct color classes; ensure contrast.
+- Transitions: motion-safe:transition-all on panels, 150–200ms; no decorative animations.
+
+Empty/Loading States:
+- Loading: subtle text indicator “Loading results…”
+- Empty: show a bordered message within the results pane; keep filters visible.
+
+Out-of-Scope Dependencies:
+- Do not import @vercel/analytics/next, lucide-react, or @ai-sdk/react. Use inline SVG icons and fetch for chat.
+
+QA Checklist:
+- Filters persist across empty and non-empty results.
+- Mode label shows Keyword/Semantic/Hybrid as expected.
+- Recommendations visible only when there’s no query.
+- Results show destination URL link below title.
+- No module load errors (icons and chat implemented with supported primitives).

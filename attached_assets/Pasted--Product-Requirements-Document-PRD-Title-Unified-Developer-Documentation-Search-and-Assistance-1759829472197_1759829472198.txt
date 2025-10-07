@@ -1,0 +1,60 @@
+// Product Requirements Document (PRD)
+
+Title: Unified Developer Documentation Search and Assistance
+
+Overview:
+- A single, low-friction interface for discovering internal knowledge with global search, two-dimensional filtering, and inline previews.
+- Chat with document context (RAG-ready) and recommendations reduce time-to-answer and promote the most relevant content.
+
+Goals and KPIs:
+- Reduce time-to-answer by 30–50%.
+- Improve successful search rate: +20%.
+- Weekly active searchers: +25%.
+- Increase return usage with personalized recommendations.
+
+Primary User Stories:
+- As an engineer, I can search across sources (Confluence, Engineer’s Channel, Stack Overflow, Similar Resolved Tickets, AI Summary) and types (Docs, Code, Tickets, User Profile, Project) with one query.
+- As an engineer, I can quickly refine with single-select filters for Source and Type without layout shifts.
+- As an engineer, I can switch ranking between Keyword and Semantic and see clear mode badges on results.
+- As an engineer, I can paste a link (folder root) and chat to get answers grounded in that content set.
+
+Scope (V1):
+- Global search input with inline results panel.
+- Filters:
+  - Content Type (single-select): All Types, Docs, Code, Tickets, User Profile, Project.
+  - Source (single-select): All Sources, Engineer’s Channel, Confluence, Stack Overflow, Similar Resolved Tickets, AI Summary.
+- Ranking mode control: Keyword (lexical), Semantic, Hybrid.
+  - Default behavior: If query word count > 2, default Semantic. If ≤ 2, default Keyword. User can always override.
+- Results with:
+  - Title, destination URL beneath title, snippet, badges for [Type] and [Source].
+  - Optional “Also in …” secondary source disclosure to hint shared content.
+- Filters visible on both result and empty states; empty state includes message and recommendations/examples.
+- Recommendations module: curated examples + recent queries.
+- Chat with document:
+  - Optional link field to scope to a folder; otherwise general chat.
+  - Posts to /api/chat (mock or real), no client SDK dependency.
+
+Non-Goals (V1):
+- Real crawling/indexing pipelines (use mocked API shapes).
+- Authentication and role-based access.
+- Complex analytics, alerts, or editorial workflows.
+
+Constraints and Design System:
+- Colors: 3–5 total, brand primary, limited accents, themed via CSS tokens.
+- Typography: max 2 font families; body line-height 1.4–1.6.
+- Layout: mobile-first; flex for primary layouts, grid for the search filters/results structure.
+- Accessibility: semantic elements, ARIA roles on tabs/segmented controls and radios; focus-visible states.
+- Performance: minimal reflow; use lightweight transitions (150–200ms).
+
+Acceptance Criteria (V1):
+- Two single-select filter groups are independent and AND-combined; each shows predictive counts and disables zero-result options.
+- Ranking mode reflects Keyword/Semantic/Hybrid and can be changed by user at any time.
+- The layout does not reflow or collapse on empty results; filters remain visible.
+- Results show destination URL links and do not duplicate shared items.
+- Chat component works without @ai-sdk/react; fetch-based client implementation posts to /api/chat.
+- Recommendations render when query is empty; recent queries are displayed if available.
+
+Risks and Mitigations:
+- Overwhelming UI: Keep recommendations and examples concise; subtle animations; predictable layout.
+- Ambiguous filter logic: single-select per group with “All” sentinel; strict AND between groups.
+- Dependency issues in preview: avoid imports that are not available (e.g., @vercel/analytics/next, lucide-react, @ai-sdk/react).
