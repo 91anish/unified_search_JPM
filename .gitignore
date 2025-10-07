@@ -1,6 +1,27 @@
-node_modules
-dist
+# Node
+node_modules/
+npm-debug.log
+yarn-error.log
+
+# Python
+__pycache__/
+*.py[cod]
+env/
+venv/
+.venv/
+
+# Replit / local state (the ones you committed)
+.local/
+.replit
+replit.nix
+
+# OS
 .DS_Store
-server/public
-vite.config.ts.*
-*.tar.gz
+
+# IDE
+.vscode/
+.idea/
+
+# Build artifacts
+dist/
+build/
