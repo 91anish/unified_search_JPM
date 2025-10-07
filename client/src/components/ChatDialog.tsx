@@ -18,11 +18,21 @@ interface ChatDialogProps {
   initialLink?: string;
 }
 
+// Demo responses for chat
+const demoResponses = [
+  "Based on the documentation, here's how you can implement JWT authentication: First, install the required packages (jsonwebtoken and bcrypt). Then, create a middleware function to verify tokens. Make sure to store your secret key securely in environment variables.",
+  "The code example shows a connection pooling pattern using pg-pool. You'll want to set max connections to 20 for production workloads. Don't forget to handle connection errors gracefully with try-catch blocks.",
+  "According to the ticket resolution, this issue was caused by a race condition in the async handler. The fix involved adding proper locking mechanisms using Redis. You can find the implementation in the attached PR.",
+  "This approach uses a sliding window rate limiter with Redis. Key points: 1) Store timestamps in a sorted set, 2) Remove old entries before checking, 3) Use MULTI/EXEC for atomicity. Performance is O(log N) for each request.",
+  "The migration strategy involves: 1) Strangler pattern for gradual transition, 2) API gateway for routing, 3) Shared database initially, then decompose. Estimated timeline is 6-8 months with current team size.",
+];
+
 export function ChatDialog({ open, onOpenChange, initialLink }: ChatDialogProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [link, setLink] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [responseIndex, setResponseIndex] = useState(0);
 
   useEffect(() => {
     if (initialLink) {
@@ -38,14 +48,17 @@ export function ChatDialog({ open, onOpenChange, initialLink }: ChatDialogProps)
     setInput("");
     setIsLoading(true);
 
+    // Simulate AI response with demo data
     setTimeout(() => {
+      const response = demoResponses[responseIndex % demoResponses.length];
       const assistantMessage: Message = {
         role: "assistant",
-        content: `This is a demo response${link ? ` scoped to ${link}` : ''}. In production, this would connect to your AI service with RAG capabilities.`,
+        content: response,
       };
       setMessages((prev) => [...prev, assistantMessage]);
+      setResponseIndex((prev) => prev + 1);
       setIsLoading(false);
-    }, 1000);
+    }, 1200);
   };
 
   return (
